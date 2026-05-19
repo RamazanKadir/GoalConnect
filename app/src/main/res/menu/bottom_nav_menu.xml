@@ -1,0 +1,23 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_news"
+        android:title="Home" />
+
+    <item
+        android:id="@+id/nav_fixtures"
+        android:icon="@drawable/ic_fixtures"
+        android:title="Fixtures" />
+
+    <item
+        android:id="@+id/nav_chatbot"
+        android:icon="@drawable/ic_chat_bot"
+        android:title="AI Chat"/>
+
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_profile"
+        android:title="Profile" />
+
+</menu>

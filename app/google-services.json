@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "843075553740",
+    "project_id": "goalconnect-e5aec",
+    "storage_bucket": "goalconnect-e5aec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:843075553740:android:fa9d967654072854407569",
+        "android_client_info": {
+          "package_name": "com.example.goalconnect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbGPFOwFhu1dxQxvF3DzsNaw9LzOGowj4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
