@@ -49,6 +49,8 @@ class CardDetailsFragment : Fragment() {
     private var isAdmin: Boolean = false
     private var matchListener: ListenerRegistration? = null
 
+    private var isJoinOperationRunning = false
+
     private lateinit var tvDetailsDate: TextView
     private lateinit var tvDetailsTime: TextView
     private lateinit var tvDetailsPrice: TextView
@@ -58,6 +60,8 @@ class CardDetailsFragment : Fragment() {
     private lateinit var playerContainer: LinearLayout
     private lateinit var btnJoinDirect: MaterialButton
     private lateinit var btnAiBalance: MaterialButton
+
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -162,6 +166,8 @@ class CardDetailsFragment : Fragment() {
     }
 
     private fun handleJoinButton() {
+        if (isJoinOperationRunning) return
+
         if (!UserProfileRepository.isAccountCreated) {
             Toast.makeText(requireContext(), "Алдымен аккаунт ашыңыз", Toast.LENGTH_SHORT).show()
 
@@ -177,6 +183,9 @@ class CardDetailsFragment : Fragment() {
             return
         }
 
+        isJoinOperationRunning = true
+        btnJoinDirect.isEnabled = false
+
         val match = MatchesRepository.allMatches[matchIndex]
         val alreadyJoined = isCurrentUserInMatch(match)
 
@@ -185,6 +194,7 @@ class CardDetailsFragment : Fragment() {
 
             if (!removed) {
                 Toast.makeText(requireContext(), "Сіз команда тізімінен табылмадыңыз", Toast.LENGTH_SHORT).show()
+                isJoinOperationRunning = false
                 refreshUi()
                 return
             }
@@ -198,22 +208,39 @@ class CardDetailsFragment : Fragment() {
             )
 
             MatchesRepository.updateMatch(matchIndex, updated)
-            MatchesRepository.updateMatchInFirestore(updated)
-            currentMatch = updated
+            MatchesRepository.updateMatchInFirestore(
+                match = updated,
+                onSuccess = {
+                    currentMatch = updated
+                    UserProfileRepository.decreasePlayedMatchesCount()
 
-            UserProfileRepository.decreasePlayedMatchesCount()
+                    Toast.makeText(requireContext(), "Сіз ойыннан шықтыңыз", Toast.LENGTH_SHORT).show()
 
-            Toast.makeText(requireContext(), "Сіз ойыннан шықтыңыз", Toast.LENGTH_SHORT).show()
-            refreshUi()
+                    isJoinOperationRunning = false
+                    refreshUi()
+                },
+                onFailure = { exception ->
+                    Toast.makeText(
+                        requireContext(),
+                        "Қате: ${exception.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+
+                    isJoinOperationRunning = false
+                    refreshUi()
+                }
+            )
             return
         }
 
         if (match.currentPlayers >= match.maxPlayers) {
             Toast.makeText(requireContext(), "Бұл ойында бос орын жоқ", Toast.LENGTH_SHORT).show()
+            isJoinOperationRunning = false
             refreshUi()
             return
         }
 
+        isJoinOperationRunning = false
         showTeamChooseDialog(match)
     }
 
@@ -672,7 +699,9 @@ class CardDetailsFragment : Fragment() {
                 val avatarUri = doc?.getString("avatarUri").orEmpty()
 
                 if (avatarUri.isNotEmpty()) {
-                    Glide.with(this)
+                    if (!isAdded || view == null) return@addOnSuccessListener
+
+                    Glide.with(imageView.context)
                         .load(avatarUri)
                         .placeholder(R.drawable.ic_default_avatar)
                         .error(R.drawable.ic_default_avatar)

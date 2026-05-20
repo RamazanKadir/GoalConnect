@@ -41,6 +41,7 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
 
+
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
     implementation(platform(libs.firebase.bom))

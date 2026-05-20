@@ -32,7 +32,7 @@ class AccountDetailsFragment : Fragment() {
         if (uri != null) {
             UserProfileRepository.saveAvatar(uri.toString())
             imgProfileAvatar.setImageURI(uri)
-            (requireActivity() as MainActivity).updateBottomProfileAvatar()
+            Toast.makeText(requireContext(), "Сурет сақталды", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -88,20 +88,26 @@ class AccountDetailsFragment : Fragment() {
 
         UserProfileRepository.loadUserFromFirestore(
             onSuccess = {
+                if (!isAdded) return@loadUserFromFirestore
                 showUserInfo()
             },
             onFailure = { exception ->
+                if (!isAdded) return@loadUserFromFirestore
+
                 Toast.makeText(
                     requireContext(),
                     "Профиль жүктелмеді: ${exception.message}",
                     Toast.LENGTH_LONG
                 ).show()
+
                 showUserInfo()
             }
         )
     }
 
     private fun showUserInfo() {
+        if (!isAdded) return
+
         tvProfileName.text = if (UserProfileRepository.fullName.isNotEmpty()) {
             UserProfileRepository.fullName
         } else {
@@ -124,14 +130,14 @@ class AccountDetailsFragment : Fragment() {
         }
 
         val avatarUri = UserProfileRepository.avatarUri
+
         if (avatarUri.isNotEmpty()) {
             imgProfileAvatar.setImageURI(Uri.parse(avatarUri))
         } else {
             imgProfileAvatar.setImageResource(R.drawable.ic_default_avatar)
         }
 
-        tvMatchesCount.text =
-            UserProfileRepository.playedMatchesCount.toString()
+        tvMatchesCount.text = UserProfileRepository.playedMatchesCount.toString()
         tvStatusValue.text = getUserStatus()
     }
 
@@ -162,7 +168,6 @@ class AccountDetailsFragment : Fragment() {
             }
             .setPositiveButton("Иә") { _, _ ->
                 UserProfileRepository.logout()
-                (requireActivity() as MainActivity).updateBottomProfileAvatar()
 
                 parentFragmentManager.beginTransaction()
                     .replace(R.id.fragmentContainer, ProfileFragment())

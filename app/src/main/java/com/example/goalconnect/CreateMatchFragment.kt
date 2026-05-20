@@ -2,6 +2,8 @@ package com.example.goalconnect
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -26,6 +28,8 @@ class CreateMatchFragment : Fragment() {
 
     private var endHour = -1
     private var endMinute = -1
+
+    private var isCreating = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -87,6 +91,13 @@ class CreateMatchFragment : Fragment() {
         }
 
         btnCreate.setOnClickListener {
+            if (isCreating) return@setOnClickListener
+
+            if (!isInternetAvailable()) {
+                Toast.makeText(requireContext(), "Интернет жоқ", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             val title = etTitle.text.toString().trim()
             val location = etLocation.text.toString().trim()
             val description = etDescription.text.toString().trim()
@@ -121,6 +132,9 @@ class CreateMatchFragment : Fragment() {
                 Toast.makeText(requireContext(), "Сіз ойнайсыз ба, таңдаңыз", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+
+            isCreating = true
+            btnCreate.isEnabled = false
 
             val willPlay = selectedId == R.id.rbYes
 
@@ -165,18 +179,21 @@ class CreateMatchFragment : Fragment() {
                 description = description
             )
 
-            MatchesRepository.addMatch(newMatch)
-
             MatchesRepository.saveMatchToFirestore(
                 match = newMatch,
                 onSuccess = {
-                    Toast.makeText(requireContext(), "Ойын Firestore-ға сақталды", Toast.LENGTH_SHORT).show()
+                    MatchesRepository.addMatch(newMatch)
+
+                    Toast.makeText(requireContext(), "Ойын құрылды", Toast.LENGTH_SHORT).show()
 
                     requireActivity().supportFragmentManager.beginTransaction()
                         .replace(R.id.fragmentContainer, HomeFragment())
                         .commit()
                 },
                 onFailure = { exception ->
+                    isCreating = false
+                    btnCreate.isEnabled = true
+
                     Toast.makeText(
                         requireContext(),
                         "Firestore қатесі: ${exception.message}",
@@ -185,5 +202,15 @@ class CreateMatchFragment : Fragment() {
                 }
             )
         }
+    }
+
+    private fun isInternetAvailable(): Boolean {
+        val connectivityManager =
+            requireContext().getSystemService(ConnectivityManager::class.java)
+
+        val network = connectivityManager.activeNetwork ?: return false
+        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }
